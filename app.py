@@ -876,40 +876,77 @@ with review:
         )
         table = st.dataframe(
             view.style.map(
-                lambda v: "color:" + c.classes.get(v, ink), subset=["vehicle_class"]
+                lambda v: "color:" + class_color(v, ink), subset=["vehicle_class"]
             ),
             column_config={"Frame": st.column_config.ImageColumn()},
             row_height=60,
             hide_index=True,
             on_select="rerun",
             selection_mode="single-row",
+            width="stretch",
         )
         idx = table.selection.rows
         row = selected[idx[0]] if idx and idx[0] < len(selected) else selected[0]
-        left, right = st.columns([2, 1])
+        left, right = st.columns([1.9, 1.1])
         file = c.evidence / row["clip_path"]
         if file.exists():
             left.video(str(file))
         else:
             left.warning("Clip unavailable")
-        right.subheader(f"Review #{row['id']}")
-        right.write(f"Source time {row['video_seconds']:.2f} s")
-        if row["status"] == "pending_review" and can_review:
-            for action in ["approved", "rejected"]:
-                if right.button(
-                    action[:-1].title() if action == "approved" else "Reject",
-                    key=action + str(row["id"]),
+        with right:
+            speed_txt = "—" if row["speed_kmh"] is None else f"{row['speed_kmh']:.1f} km/h"
+            plate_txt = row["plate"] or "—"
+            colour_txt = row["colour"] or "—"
+            st.markdown(
+                f'<div class="tv-panel">'
+                f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">'
+                f'<span class="tv-panel-title" style="margin:0">Event #{row["id"]}</span>'
+                f"{status_pill(row['status'], t)}"
+                f"</div>"
+                f'<dl class="tv-kv">'
+                f"<dt>Rule</dt><dd>{row['type'].replace('_', ' ')}</dd>"
+                f"<dt>Class</dt><dd>{row['vehicle_class'].title()} · #{row['track_id']}</dd>"
+                f"<dt>Camera</dt><dd>{row['camera_id']}</dd>"
+                f"<dt>Time</dt><dd>{row['video_seconds']:.2f} s</dd>"
+                f"<dt>Speed</dt><dd>{speed_txt}</dd>"
+                f"<dt>Colour</dt><dd>{colour_txt}</dd>"
+                f"<dt>Plate</dt><dd>{plate_txt}</dd>"
+                f"</dl></div>",
+                unsafe_allow_html=True,
+            )
+            if row["status"] == "pending_review" and can_review:
+                b1, b2 = st.columns(2)
+                if b1.button(
+                    "Approve",
+                    key="approved" + str(row["id"]),
+                    type="primary",
+                    width="stretch",
                 ):
-                    db.review(row["id"], action)
+                    db.review(row["id"], "approved")
                     st.rerun()
-        else:
-            right.info(row["status"].title())
-        if watchlisted(row["plate"], c.plates):
-            right.warning("Watchlist match · verify manually")
-        if row["status"] == "approved" and can_review:
-            right.download_button("Demo challan", challan(db, row["id"]), "demo.pdf")
-        st.download_button("Filtered CSV", csv_text(selected), "events.csv")
-        st.download_button("Filtered PDF", report(selected), "events.pdf")
+                if b2.button(
+                    "Reject",
+                    key="rejected" + str(row["id"]),
+                    width="stretch",
+                ):
+                    db.review(row["id"], "rejected")
+                    st.rerun()
+            if watchlisted(row["plate"], c.plates):
+                st.warning("Watchlist match · verify manually")
+            if row["status"] == "approved" and can_review:
+                st.download_button(
+                    "Download demo challan PDF",
+                    challan(db, row["id"]),
+                    "demo.pdf",
+                    width="stretch",
+                )
+        d1, d2, _ = st.columns([1, 1, 3])
+        d1.download_button(
+            "Filtered CSV", csv_text(selected), "events.csv", width="stretch"
+        )
+        d2.download_button(
+            "Filtered PDF", report(selected), "events.pdf", width="stretch"
+        )
     else:
         st.info("No events match these filters.")
 with heat:
@@ -941,33 +978,62 @@ with heat:
         st.caption("Speed map needs calibration and measured motion.")
 with reports:
     peak, spots = summary(db.counts(), rows)
+    cards = []
     if peak:
-        st.write(f"Peak processing hour · {peak[0][0]}:00 UTC · {peak[0][1]} crossings")
-    if spots:
-        st.write("Camera hotspots · pending and approved flags", dict(spots))
+        cards.append(
+            ("Peak hour (UTC)", f"{peak[0][0]:02d}:00", f"{peak[0][1]} crossings recorded")
+        )
+    else:
+        cards.append(("Peak hour (UTC)", "—", "No crossing records yet"))
+    total_spots = sum(spots.values()) if spots else 0
+    spot_sub = (
+        ", ".join(f"{k}: {v}" for k, v in spots.items())
+        if spots
+        else "No pending or approved flags"
+    )
+    cards.append(("Active hotspots", str(total_spots), spot_sub))
     if "analysis" in ss and "last" in ss:
         est = ss.analysis.forecast()
-        if est is not None:
-            st.write(
-                f"Moving average · {est:.1f} crossings per {c.analytics.interval_s} s"
+        cards.append(
+            (
+                "Moving average",
+                f"{est:.1f}" if est is not None else "—",
+                f"Crossings per {c.analytics.interval_s} s interval",
             )
-        else:
-            st.caption("Collect more complete periods for the moving average.")
-        suggestion = ss.analysis.green(len(ss.last["stats"]["dwell"]), c.zone.capacity)
-        st.caption(
-            f"Classroom simulation only · occupancy-based green interval {suggestion} s. No signal controls connected."
         )
-
-    st.caption("All camera sessions · UTC")
+        suggestion = ss.analysis.green(len(ss.last["stats"]["dwell"]), c.zone.capacity)
+        cards.append(
+            (
+                "Simulated green",
+                f"{suggestion} s",
+                "Heuristic only · no signal connected",
+            )
+        )
+    cards_html = "".join(
+        f'<div class="tv-kpi">'
+        f'<div class="tv-kpi-label">{label}</div>'
+        f'<div class="tv-kpi-value">{value}</div>'
+        f'<div class="tv-kpi-sub">{sub}</div>'
+        f"</div>"
+        for label, value, sub in cards
+    )
+    st.markdown(f'<div class="tv-kpi-grid">{cards_html}</div>', unsafe_allow_html=True)
+    st.caption("All camera sessions · UTC timestamps")
+    e1, e2, _ = st.columns([1, 1, 3])
     if rows:
-        st.download_button("Review report", report(rows), "report.pdf")
+        e1.download_button(
+            "Review report PDF", report(rows), "report.pdf", width="stretch"
+        )
     if db.counts():
-        st.download_button("Crossings CSV", csv_text(db.counts()), "counts.csv")
+        e2.download_button(
+            "Crossings CSV", csv_text(db.counts()), "counts.csv", width="stretch"
+        )
     if not rows and not db.counts():
         st.info("No records yet.")
 with geometry:
-    field = st.selectbox(
-        "Geometry",
+    g1, g2 = st.columns([3, 1])
+    field = g1.selectbox(
+        "Geometry target",
         [
             "line",
             "rules.stop",
@@ -978,21 +1044,28 @@ with geometry:
             "rules.roi",
         ],
     )
+    g2.markdown("<div style='height:26px'></div>", unsafe_allow_html=True)
+    if g2.button("Capture frame", width="stretch"):
+        ss.still = still()
     st.caption(
         "Click two endpoints for a line, opposite corners for a signal region, or at least three vertices for a polygon."
     )
-    if st.button("Capture frame"):
-        ss.still = still()
     if ss.get("still") is not None:
         draw = components.declare_component(
             "draw", path=str(c.dashboard.drawing.resolve())
         )
         key = field + str(ss.get("drawing_revision", 0))
         points = draw(img=uri(ss.still), points=ss.get(key, []), key=key, default=[])
-        if st.button("Clear points"):
+        z1, z2, _ = st.columns([1, 1, 3])
+        if z1.button("Clear points", width="stretch"):
             ss.drawing_revision = ss.get("drawing_revision", 0) + 1
             st.rerun()
-        if st.button("Save geometry", disabled=not can_review):
+        if z2.button(
+            "Save geometry",
+            disabled=not can_review,
+            type="primary",
+            width="stretch",
+        ):
             try:
                 save_geometry(config, field, points)
                 st.success("Saved for the next run")
