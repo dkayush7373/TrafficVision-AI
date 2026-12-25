@@ -21,7 +21,79 @@ from src.ocr import watchlisted
 from src.reports import challan, report
 from src.video import process
 
-st.set_page_config(page_title="Traffic AI · Monitor", layout="wide")
+st.set_page_config(page_title="TrafficVision · Control Desk", layout="wide")
+
+THEMES = {
+    "light": {
+        "bg": "#F4F2ED",
+        "surface": "#FFFFFF",
+        "surface_alt": "#FAF9F6",
+        "ink": "#1C2126",
+        "muted": "#5C6470",
+        "border": "#DFDCD4",
+        "border_strong": "#C8C3B8",
+        "accent": "#C84B11",
+        "accent_hover": "#A93E0D",
+        "accent_soft": "#FBEDE6",
+        "accent_ink": "#FFFFFF",
+        "ok": "#157A4C",
+        "ok_soft": "#E8F5EE",
+        "warn": "#B45309",
+        "warn_soft": "#FEF3E2",
+        "danger": "#B42318",
+        "danger_soft": "#FDECEC",
+        "grid": "#ECEAE4",
+    },
+    "dark": {
+        "bg": "#141517",
+        "surface": "#1C1E21",
+        "surface_alt": "#23262A",
+        "ink": "#ECEAE4",
+        "muted": "#9EA4AE",
+        "border": "#2D3035",
+        "border_strong": "#3C4047",
+        "accent": "#E0642B",
+        "accent_hover": "#EB7640",
+        "accent_soft": "#2F2018",
+        "accent_ink": "#141517",
+        "ok": "#34B374",
+        "ok_soft": "#172A21",
+        "warn": "#E0A038",
+        "warn_soft": "#2D2516",
+        "danger": "#E55A4F",
+        "danger_soft": "#2F1B1A",
+        "grid": "#2A2D32",
+    },
+}
+CLASS_PALETTE = {
+    "car": "#C84B11",
+    "bus": "#1E5AA8",
+    "truck": "#6B5B45",
+    "motorcycle": "#B45309",
+    "bicycle": "#157A4C",
+    "person": "#475467",
+}
+FONT_SANS = '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+FONT_MONO = '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace'
+
+
+def class_color(label, fallback=None):
+    return CLASS_PALETTE.get(label, fallback or c.classes.get(label, "#5C6470"))
+
+
+def signal_badge(state, palette):
+    key = (state or "UNKNOWN").upper()
+    if key == "GREEN":
+        fg, bg_c = palette["ok"], palette["ok_soft"]
+    elif key == "RED":
+        fg, bg_c = palette["danger"], palette["danger_soft"]
+    else:
+        fg, bg_c = palette["muted"], palette["surface_alt"]
+    return (
+        f'<span class="tv-pill" style="color:{fg};background:{bg_c};'
+        f'border-color:{fg}33">'
+        f'<span class="tv-dot" style="background:{fg}"></span>{key}</span>'
+    )
 try:
     config = load()
 except Exception as error:
@@ -38,25 +110,22 @@ if config.login_required:
         st.stop()
 can_review = who == "reviewer"
 st.sidebar.caption("CAMERA SETTINGS")
-light = st.sidebar.toggle("Light mode")
-bg, surface, ink, border = (
-    ("#eff5fa", "#fff", "#162235", "#ccdce8")
-    if light
-    else ("#0B0F19", "#121826", "#e9f1fa", "#253348")
-)
+dark = st.sidebar.toggle("Dark console", value=False)
+t = THEMES["dark" if dark else "light"]
+bg, surface, ink, border = t["bg"], t["surface"], t["ink"], t["border"]
 st.markdown(
     f"""<style>
 .stApp,header[data-testid=stHeader]{{background:{bg};color:{ink}}}
 [data-testid=stSidebar],div[data-testid=stMetric],div[data-testid=stVerticalBlockBorderWrapper]{{background:{surface};color:{ink};border:1px solid {border};border-radius:16px}}
 [data-testid=stMetric]{{padding:16px 18px}}
 [data-testid=stMetricValue]{{font-weight:650;letter-spacing:-.04em}}
-[data-testid=stMetricLabel] p, [data-testid=stCaptionContainer] p{{color:{"#46546c" if light else "#9caeca"}}}
+[data-testid=stMetricLabel] p, [data-testid=stCaptionContainer] p{{color:{t["muted"]}}}
 h1,h2,h3,h4,label p,[role=tab] p{{color:{ink}!important}}
 div.stMainBlockContainer{{max-width:1470px;padding-top:3rem}}
 [data-testid=stHeader]{{height:2.5rem}}
 [data-testid=stSidebarUserContent]{{padding-top:2rem}}
 [data-testid=stAppDeployButton]{{display:none}}
-[data-testid=stMetric]{{border-top:2px solid #22d3ee}}
+[data-testid=stMetric]{{border-top:2px solid {t["accent"]}}}
 [data-testid=stMetricValue], [data-testid=stSidebar] label p{{color:{ink}!important}}
 [data-testid=stImage] img,video{{border-radius:14px}}
 .stButton button[kind=primary]{{color:#06151c;font-weight:650}}
