@@ -32,6 +32,39 @@
     font-weight: 600;
     color: #C84B11;
   }
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hud-coords {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    font-size: 11px;
+    color: #667085;
+  }
+  .hud-btn {
+    border: 1px solid #DFDCD4;
+    background: #FFFFFF;
+    color: #1C2126;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .hud-btn:hover:not(:disabled) {
+    border-color: #C84B11;
+    color: #C84B11;
+  }
+  .hud-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .hud-btn:focus-visible {
+    outline: 2px solid #C84B11;
+    outline-offset: 2px;
+  }
   canvas {
     display: block;
     width: 100%;
@@ -43,7 +76,11 @@
 <div class="frame-wrap">
   <div class="hud">
     <span>Click image to place geometry vertices</span>
-    <span class="hud-count" id="count">0 pts</span>
+    <div class="hud-right">
+      <span class="hud-coords" id="coords">— , —</span>
+      <span class="hud-count" id="count">0 pts</span>
+      <button type="button" class="hud-btn" id="undo" aria-label="Undo last vertex" disabled>Undo</button>
+    </div>
   </div>
   <canvas aria-label="Add vertices by clicking the frame"></canvas>
 </div>
@@ -51,6 +88,8 @@
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const countEl = document.getElementById('count');
+const coordsEl = document.getElementById('coords');
+const undoBtn = document.getElementById('undo');
 const image = new Image();
 let pts = [];
 
@@ -60,6 +99,14 @@ function send(type, data = {}) {
 
 function updateHud() {
   countEl.textContent = `${pts.length} pt${pts.length === 1 ? '' : 's'}`;
+  undoBtn.disabled = pts.length === 0;
+}
+
+function undoLast() {
+  if (pts.length === 0) return;
+  pts.pop();
+  render();
+  send('setComponentValue', { value: pts, dataType: 'json' });
 }
 
 function render() {
@@ -113,6 +160,20 @@ addEventListener('message', e => {
   if (e.source !== parent || e.data.type !== 'streamlit:render') return;
   pts = e.data.args.points || [];
   image.src = e.data.args.img;
+});
+canvas.onmousemove = e => {
+  if (!canvas.offsetWidth || !canvas.offsetHeight) return;
+  const x = (e.offsetX / canvas.offsetWidth).toFixed(2);
+  const y = (e.offsetY / canvas.offsetHeight).toFixed(2);
+  coordsEl.textContent = `${x}, ${y}`;
+};
+canvas.onmouseleave = () => { coordsEl.textContent = '— , —'; };
+undoBtn.onclick = undoLast;
+addEventListener('keydown', e => {
+  if ((e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) && pts.length > 0) {
+    e.preventDefault();
+    undoLast();
+  }
 });
 canvas.onclick = e => {
   pts.push([e.offsetX / canvas.offsetWidth, e.offsetY / canvas.offsetHeight]);
