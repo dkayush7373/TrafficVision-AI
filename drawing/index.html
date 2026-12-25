@@ -1,28 +1,125 @@
-<!doctype html><html lang="en"><meta charset="utf-8">
-<style>body{margin:0}canvas{display:block;width:100%;cursor:crosshair;border-radius:10px}</style>
-<canvas aria-label="Add vertices by clicking the frame"></canvas>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: transparent;
+    color: #1C2126;
+  }
+  .frame-wrap {
+    border: 1px solid #DFDCD4;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #1C2126;
+  }
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    background: #F9F8F5;
+    border-bottom: 1px solid #DFDCD4;
+    font-size: 12px;
+    color: #475467;
+  }
+  .hud-count {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    font-weight: 600;
+    color: #C84B11;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    cursor: crosshair;
+  }
+</style>
+</head>
+<body>
+<div class="frame-wrap">
+  <div class="hud">
+    <span>Click image to place geometry vertices</span>
+    <span class="hud-count" id="count">0 pts</span>
+  </div>
+  <canvas aria-label="Add vertices by clicking the frame"></canvas>
+</div>
 <script>
-const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),image=new Image();
-let pts=[];
-function send(type,data={}){parent.postMessage({isStreamlitMessage:true,type:'streamlit:'+type,...data},'*')}
-function render(){
- canvas.width=image.width;canvas.height=image.height;ctx.drawImage(image,0,0);
- ctx.strokeStyle='#22d3ee';ctx.lineWidth=3;ctx.fillStyle='#22d3ee33';
- ctx.beginPath();
- pts.forEach(([x,y])=>ctx.lineTo(x*canvas.width,y*canvas.height));
- if(pts.length>2)ctx.closePath();
- ctx.fill();ctx.stroke();
- ctx.fillStyle='white';
- for(let [x,y] of pts){ctx.beginPath();ctx.arc(x*canvas.width,y*canvas.height,5,0,2*Math.PI);ctx.fill()}
- send('setFrameHeight',{height:canvas.offsetHeight+2})
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const countEl = document.getElementById('count');
+const image = new Image();
+let pts = [];
+
+function send(type, data = {}) {
+  parent.postMessage({ isStreamlitMessage: true, type: 'streamlit:' + type, ...data }, '*');
 }
-image.onload=render;
-addEventListener('resize',()=>{if(image.width)render()});
-addEventListener('message',e=>{
- if(e.source!==parent||e.data.type!=='streamlit:render')return;
- pts=e.data.args.points;
- image.src=e.data.args.img;
+
+function updateHud() {
+  countEl.textContent = `${pts.length} pt${pts.length === 1 ? '' : 's'}`;
+}
+
+function render() {
+  canvas.width = image.width;
+  canvas.height = image.height;
+  ctx.drawImage(image, 0, 0);
+
+  if (pts.length > 0) {
+    ctx.strokeStyle = '#C84B11';
+    ctx.lineWidth = Math.max(2.5, canvas.width / 320);
+    ctx.fillStyle = 'rgba(200, 75, 17, 0.22)';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    pts.forEach(([x, y], idx) => {
+      const px = x * canvas.width;
+      const py = y * canvas.height;
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    if (pts.length > 2) ctx.closePath();
+    if (pts.length > 2) ctx.fill();
+    ctx.stroke();
+
+    const r = Math.max(9, canvas.width / 90);
+    ctx.font = `600 ${Math.round(r * 1.15)}px "IBM Plex Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    pts.forEach(([x, y], idx) => {
+      const px = x * canvas.width;
+      const py = y * canvas.height;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, 2 * Math.PI);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#C84B11';
+      ctx.stroke();
+      ctx.fillStyle = '#1C2126';
+      ctx.fillText(String(idx + 1), px, py + 0.5);
+    });
+  }
+
+  updateHud();
+  const wrap = document.querySelector('.frame-wrap');
+  send('setFrameHeight', { height: wrap.offsetHeight + 4 });
+}
+
+image.onload = render;
+addEventListener('resize', () => { if (image.width) render(); });
+addEventListener('message', e => {
+  if (e.source !== parent || e.data.type !== 'streamlit:render') return;
+  pts = e.data.args.points || [];
+  image.src = e.data.args.img;
 });
-canvas.onclick=e=>{pts.push([e.offsetX/canvas.offsetWidth,e.offsetY/canvas.offsetHeight]);render();send('setComponentValue',{value:pts,dataType:'json'})};
-send('componentReady',{apiVersion:1});
-</script></html>
+canvas.onclick = e => {
+  pts.push([e.offsetX / canvas.offsetWidth, e.offsetY / canvas.offsetHeight]);
+  render();
+  send('setComponentValue', { value: pts, dataType: 'json' });
+};
+send('componentReady', { apiVersion: 1 });
+</script>
+</body>
+</html>
