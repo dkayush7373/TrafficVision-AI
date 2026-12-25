@@ -981,7 +981,7 @@ with reports:
     cards = []
     if peak:
         cards.append(
-            ("Peak hour (UTC)", f"{peak[0][0]:02d}:00", f"{peak[0][1]} crossings recorded")
+            ("Peak hour (UTC)", f"{peak[0][0]}:00", f"{peak[0][1]} crossings recorded")
         )
     else:
         cards.append(("Peak hour (UTC)", "—", "No crossing records yet"))
