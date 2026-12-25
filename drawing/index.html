@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<style>body{margin:0}canvas{display:block;width:100%;cursor:crosshair;border-radius:10px}</style>
+<canvas aria-label="Add vertices by clicking the frame"></canvas>
+<script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),image=new Image();
+let pts=[];
+function send(type,data={}){parent.postMessage({isStreamlitMessage:true,type:'streamlit:'+type,...data},'*')}
+function render(){
+ canvas.width=image.width;canvas.height=image.height;ctx.drawImage(image,0,0);
+ ctx.strokeStyle='#22d3ee';ctx.lineWidth=3;ctx.fillStyle='#22d3ee33';
+ ctx.beginPath();
+ pts.forEach(([x,y])=>ctx.lineTo(x*canvas.width,y*canvas.height));
+ if(pts.length>2)ctx.closePath();
+ ctx.fill();ctx.stroke();
+ ctx.fillStyle='white';
+ for(let [x,y] of pts){ctx.beginPath();ctx.arc(x*canvas.width,y*canvas.height,5,0,2*Math.PI);ctx.fill()}
+ send('setFrameHeight',{height:canvas.offsetHeight+2})
+}
+image.onload=render;
+addEventListener('resize',()=>{if(image.width)render()});
+addEventListener('message',e=>{
+ if(e.source!==parent||e.data.type!=='streamlit:render')return;
+ pts=e.data.args.points;
+ image.src=e.data.args.img;
+});
+canvas.onclick=e=>{pts.push([e.offsetX/canvas.offsetWidth,e.offsetY/canvas.offsetHeight]);render();send('setComponentValue',{value:pts,dataType:'json'})};
+send('componentReady',{apiVersion:1});
+</script></html>
