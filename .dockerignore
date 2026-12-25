@@ -1,0 +1,11 @@
+.venv
+.env
+.git
+*.sqlite*
+**/__pycache__
+.*_cache
+models
+outputs
+data
+evidence
+scratch
