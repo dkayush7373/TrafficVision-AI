@@ -101,7 +101,16 @@ except Exception as error:
     st.stop()
 c = config.model_copy(deep=True)
 ss = st.session_state
-st.sidebar.markdown("## ◫　Traffic AI")
+st.sidebar.markdown(
+    """<div class="tv-brand">
+  <span class="tv-brand-mark">TV</span>
+  <div>
+    <div class="tv-brand-name">TrafficVision</div>
+    <div class="tv-brand-sub">Control Desk</div>
+  </div>
+</div>""",
+    unsafe_allow_html=True,
+)
 who = "reviewer"
 if config.login_required:
     who = role(st.sidebar.text_input("Access token", type="password"))
@@ -109,7 +118,7 @@ if config.login_required:
         st.info("Enter a viewer or reviewer token.")
         st.stop()
 can_review = who == "reviewer"
-st.sidebar.caption("CAMERA SETTINGS")
+st.sidebar.markdown('<div class="tv-sec">Appearance</div>', unsafe_allow_html=True)
 dark = st.sidebar.toggle("Dark console", value=False)
 t = THEMES["dark" if dark else "light"]
 bg, surface, ink, border = t["bg"], t["surface"], t["ink"], t["border"]
@@ -532,6 +541,7 @@ label p, [data-testid=stCaptionContainer] p {{
 </style>""",
     unsafe_allow_html=True,
 )
+st.sidebar.markdown('<div class="tv-sec">Source</div>', unsafe_allow_html=True)
 source_type = st.sidebar.radio(
     "Input", ["Sample", "Video file", "Webcam", "RTSP"] if can_review else ["Sample"]
 )
@@ -542,6 +552,7 @@ if source_type == "Webcam":
     source = st.sidebar.number_input("Device", 0, value=c.dashboard.webcam)
 if source_type == "RTSP":
     source = os.getenv("RTSP_URL", "")
+st.sidebar.markdown('<div class="tv-sec">Optics &amp; Privacy</div>', unsafe_allow_html=True)
 modes = ["off_mode", "night", "rain", "fog"]
 c.image.mode = st.sidebar.selectbox(
     "Enhancement",
@@ -558,6 +569,7 @@ c.image.privacy = st.sidebar.selectbox(
     help="Full for public demos. Objects can miss detections. Private leaves images unblurred.",
 )
 c.confidence = st.sidebar.slider("Confidence", 0.0, 1.0, c.confidence)
+st.sidebar.markdown('<div class="tv-sec">Signal Logic</div>', unsafe_allow_html=True)
 if not c.rules.schedule:
     choices = ["UNKNOWN", "RED", "GREEN"]
     c.rules.manual = st.sidebar.selectbox(
@@ -568,18 +580,31 @@ if not c.rules.schedule:
     )
 else:
     st.sidebar.caption("Signal schedule active")
-st.sidebar.divider()
+st.sidebar.markdown('<div class="tv-sec">Session</div>', unsafe_allow_html=True)
 start = st.sidebar.button(
     "Start monitoring", disabled=not can_review, type="primary", width="stretch"
 )
 st.sidebar.button("Stop", width="stretch")
-st.sidebar.caption("Educational demo · Review every flag")
+st.sidebar.caption("Educational demo · Human review required")
 if not c.zone.calibration:
     st.sidebar.info(
-        "Set measured road dimensions in config.yaml to enable speed and queue estimates."
+        "Add measured road dimensions in config.yaml to enable speed and queue estimates."
     )
-st.caption("OPERATIONS   /   " + c.camera_id.upper())
-st.title("Traffic monitor")
+role_label = "Reviewer" if can_review else "Viewer"
+st.markdown(
+    f"""<div class="tv-masthead">
+  <div>
+    <div class="tv-eyebrow">Camera · {c.camera_id.upper()}</div>
+    <h1 class="tv-title">Traffic monitor</h1>
+  </div>
+  <div class="tv-meta">
+    <span class="tv-pill">{source_type}</span>
+    <span class="tv-pill">{c.image.privacy} blur</span>
+    <span class="tv-pill">{role_label}</span>
+  </div>
+</div>""",
+    unsafe_allow_html=True,
+)
 metrics = [col.empty() for col in st.columns(5)]
 main, side = st.columns([3, 1])
 video = main.empty()
