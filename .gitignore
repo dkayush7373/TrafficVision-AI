@@ -1,0 +1,17 @@
+.venv/
+.env*
+!.env.example
+node_modules/
+.next/
+dist/
+build/
+*.log
+*.pt
+models/
+data/
+outputs/
+evidence/
+*.sqlite*
+__pycache__/
+.*_cache/
+*.egg-info/
