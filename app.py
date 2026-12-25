@@ -113,22 +113,422 @@ st.sidebar.caption("CAMERA SETTINGS")
 dark = st.sidebar.toggle("Dark console", value=False)
 t = THEMES["dark" if dark else "light"]
 bg, surface, ink, border = t["bg"], t["surface"], t["ink"], t["border"]
+def status_pill(status_text, palette):
+    key = (status_text or "").lower()
+    if key == "approved":
+        fg, bg_c, label = palette["ok"], palette["ok_soft"], "Approved"
+    elif key == "rejected":
+        fg, bg_c, label = palette["danger"], palette["danger_soft"], "Rejected"
+    else:
+        fg, bg_c, label = palette["warn"], palette["warn_soft"], "Pending review"
+    return (
+        f'<span class="tv-pill" style="color:{fg};background:{bg_c};'
+        f'border-color:{fg}33">{label}</span>'
+    )
+
+
 st.markdown(
     f"""<style>
-.stApp,header[data-testid=stHeader]{{background:{bg};color:{ink}}}
-[data-testid=stSidebar],div[data-testid=stMetric],div[data-testid=stVerticalBlockBorderWrapper]{{background:{surface};color:{ink};border:1px solid {border};border-radius:16px}}
-[data-testid=stMetric]{{padding:16px 18px}}
-[data-testid=stMetricValue]{{font-weight:650;letter-spacing:-.04em}}
-[data-testid=stMetricLabel] p, [data-testid=stCaptionContainer] p{{color:{t["muted"]}}}
-h1,h2,h3,h4,label p,[role=tab] p{{color:{ink}!important}}
-div.stMainBlockContainer{{max-width:1470px;padding-top:3rem}}
-[data-testid=stHeader]{{height:2.5rem}}
-[data-testid=stSidebarUserContent]{{padding-top:2rem}}
-[data-testid=stAppDeployButton]{{display:none}}
-[data-testid=stMetric]{{border-top:2px solid {t["accent"]}}}
-[data-testid=stMetricValue], [data-testid=stSidebar] label p{{color:{ink}!important}}
-[data-testid=stImage] img,video{{border-radius:14px}}
-.stButton button[kind=primary]{{color:#06151c;font-weight:650}}
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+:root {{
+  --tv-bg: {bg};
+  --tv-surface: {surface};
+  --tv-surface-alt: {t["surface_alt"]};
+  --tv-ink: {ink};
+  --tv-muted: {t["muted"]};
+  --tv-border: {border};
+  --tv-border-strong: {t["border_strong"]};
+  --tv-accent: {t["accent"]};
+  --tv-accent-hover: {t["accent_hover"]};
+  --tv-accent-soft: {t["accent_soft"]};
+  --tv-accent-ink: {t["accent_ink"]};
+}}
+
+html, body, [class*="css"], .stApp {{
+  font-family: {FONT_SANS};
+  background: var(--tv-bg);
+  color: var(--tv-ink);
+}}
+
+header[data-testid=stHeader] {{
+  background: var(--tv-bg);
+  border-bottom: 1px solid var(--tv-border);
+  height: 2.75rem;
+}}
+
+[data-testid=stAppDeployButton], #MainMenu {{
+  display: none;
+}}
+
+div.stMainBlockContainer {{
+  max-width: 1420px;
+  padding: 2rem 2.25rem 3.5rem;
+}}
+
+[data-testid=stSidebar] {{
+  background: var(--tv-surface);
+  border-right: 1px solid var(--tv-border);
+}}
+
+[data-testid=stSidebarUserContent] {{
+  padding: 1.4rem 1.15rem 2rem;
+}}
+
+[data-testid=stSidebar] label p,
+[data-testid=stSidebar] p {{
+  color: var(--tv-ink);
+  font-size: 0.875rem;
+}}
+
+.tv-brand {{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--tv-border);
+}}
+.tv-brand-mark {{
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--tv-accent);
+  color: var(--tv-accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: {FONT_MONO};
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  flex-shrink: 0;
+}}
+.tv-brand-name {{
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--tv-ink);
+  line-height: 1.15;
+}}
+.tv-brand-sub {{
+  font-family: {FONT_MONO};
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tv-muted);
+}}
+
+.tv-sec {{
+  font-family: {FONT_MONO};
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tv-muted);
+  margin: 14px 0 4px;
+}}
+
+.tv-masthead {{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--tv-border);
+}}
+.tv-eyebrow {{
+  font-family: {FONT_MONO};
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tv-muted);
+  margin-bottom: 4px;
+}}
+.tv-title {{
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: var(--tv-ink);
+  margin: 0;
+}}
+.tv-meta {{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}}
+
+.tv-pill {{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--tv-border);
+  background: var(--tv-surface-alt);
+  font-family: {FONT_MONO};
+  font-size: 0.71rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}}
+.tv-dot {{
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}}
+
+div[data-testid=stMetric] {{
+  background: var(--tv-surface);
+  border: 1px solid var(--tv-border);
+  border-radius: 10px;
+  padding: 14px 16px 13px;
+  box-shadow: 0 1px 2px rgba(28, 33, 38, 0.04);
+}}
+div[data-testid=stMetricLabel] p {{
+  font-family: {FONT_MONO};
+  font-size: 0.7rem !important;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tv-muted) !important;
+}}
+div[data-testid=stMetricValue] {{
+  font-family: {FONT_MONO};
+  font-size: 1.6rem !important;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--tv-ink) !important;
+}}
+
+div[data-testid=stVerticalBlockBorderWrapper] {{
+  background: var(--tv-surface);
+  border: 1px solid var(--tv-border);
+  border-radius: 10px;
+}}
+
+.tv-telemetry {{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  background: var(--tv-surface);
+  border: 1px solid var(--tv-border);
+  border-radius: 8px;
+  font-family: {FONT_MONO};
+  font-size: 0.76rem;
+  color: var(--tv-muted);
+}}
+.tv-telemetry strong {{
+  color: var(--tv-ink);
+  font-weight: 600;
+}}
+
+.tv-panel {{
+  background: var(--tv-surface);
+  border: 1px solid var(--tv-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}}
+.tv-panel-title {{
+  font-family: {FONT_MONO};
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tv-muted);
+  margin: 0 0 10px;
+}}
+
+.tv-ledger {{
+  background: var(--tv-surface);
+  border: 1px solid var(--tv-border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}}
+.tv-ledger-head, .tv-ledger-row {{
+  display: grid;
+  grid-template-columns: 1fr 48px 48px;
+  align-items: center;
+  padding: 9px 13px;
+  gap: 8px;
+}}
+.tv-ledger-head {{
+  background: var(--tv-surface-alt);
+  border-bottom: 1px solid var(--tv-border);
+  font-family: {FONT_MONO};
+  font-size: 0.67rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--tv-muted);
+}}
+.tv-ledger-row {{
+  border-bottom: 1px solid var(--tv-border);
+  font-size: 0.87rem;
+}}
+.tv-ledger-row:last-child {{
+  border-bottom: none;
+}}
+.tv-ledger-label {{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tv-ink);
+  font-weight: 500;
+}}
+.tv-num {{
+  text-align: right;
+  font-family: {FONT_MONO};
+  font-size: 0.83rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tv-ink);
+}}
+
+.tv-kpi-grid {{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}}
+.tv-kpi {{
+  background: var(--tv-surface);
+  border: 1px solid var(--tv-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}}
+.tv-kpi-label {{
+  font-family: {FONT_MONO};
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--tv-muted);
+  margin-bottom: 6px;
+}}
+.tv-kpi-value {{
+  font-family: {FONT_MONO};
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--tv-ink);
+  letter-spacing: -0.02em;
+}}
+.tv-kpi-sub {{
+  font-size: 0.78rem;
+  color: var(--tv-muted);
+  margin-top: 3px;
+}}
+
+.tv-kv {{
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 6px 10px;
+  font-size: 0.84rem;
+  margin: 8px 0 12px;
+}}
+.tv-kv dt {{
+  font-family: {FONT_MONO};
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tv-muted);
+}}
+.tv-kv dd {{
+  margin: 0;
+  color: var(--tv-ink);
+  font-weight: 500;
+  font-family: {FONT_MONO};
+  font-size: 0.82rem;
+}}
+
+[data-testid=stImage] img, video {{
+  border-radius: 10px;
+  border: 1px solid var(--tv-border);
+}}
+
+[role=tablist] {{
+  gap: 20px;
+  border-bottom: 1px solid var(--tv-border);
+  margin-top: 8px;
+  margin-bottom: 16px;
+}}
+[role=tab] {{
+  background: transparent !important;
+  border: none !important;
+  padding: 10px 2px !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+}}
+[role=tab] p {{
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+  color: var(--tv-muted) !important;
+}}
+[role=tab][aria-selected="true"] {{
+  border-bottom: 2px solid var(--tv-accent) !important;
+}}
+[role=tab][aria-selected="true"] p {{
+  color: var(--tv-ink) !important;
+  font-weight: 600 !important;
+}}
+
+h1, h2, h3, h4 {{
+  color: var(--tv-ink) !important;
+  letter-spacing: -0.025em;
+}}
+
+label p, [data-testid=stCaptionContainer] p {{
+  color: var(--tv-muted);
+}}
+
+.stButton button, .stDownloadButton button {{
+  border-radius: 8px;
+  font-weight: 500;
+  border: 1px solid var(--tv-border-strong);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}}
+.stButton button:hover, .stDownloadButton button:hover {{
+  border-color: var(--tv-accent);
+  color: var(--tv-accent);
+}}
+.stButton button[kind=primary] {{
+  background: var(--tv-accent);
+  border-color: var(--tv-accent);
+  color: var(--tv-accent-ink);
+  font-weight: 600;
+}}
+.stButton button[kind=primary]:hover {{
+  background: var(--tv-accent-hover);
+  border-color: var(--tv-accent-hover);
+  color: var(--tv-accent-ink);
+}}
+.stButton button:focus-visible, .stDownloadButton button:focus-visible {{
+  outline: 2px solid var(--tv-accent);
+  outline-offset: 2px;
+}}
+
+@media (max-width: 900px) {{
+  div.stMainBlockContainer {{
+    padding: 1.25rem 1rem 2.5rem;
+  }}
+  .tv-title {{
+    font-size: 1.45rem;
+  }}
+}}
 </style>""",
     unsafe_allow_html=True,
 )
