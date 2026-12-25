@@ -756,14 +756,40 @@ if c.cameras:
 charts, review, heat, reports, geometry = st.tabs(
     ["Charts", "Violations", "Heatmap", "Reports", "Draw zones"]
 )
+chart_palette = {label: class_color(label) for label in c.classes}
 template = go.layout.Template(
     layout=dict(
         paper_bgcolor=surface,
         plot_bgcolor=surface,
-        font=dict(color=ink, family="sans-serif"),
-        colorway=list(c.classes.values()),
+        font=dict(color=ink, family=FONT_SANS, size=12),
+        colorway=list(chart_palette.values()),
+        margin=dict(l=48, r=24, t=54, b=44),
+        title=dict(font=dict(size=15, color=ink), x=0.01),
+        xaxis=dict(
+            gridcolor=t["grid"],
+            linecolor=border,
+            zeroline=False,
+            tickfont=dict(family=FONT_MONO, size=11, color=t["muted"]),
+        ),
+        yaxis=dict(
+            gridcolor=t["grid"],
+            linecolor=border,
+            zeroline=False,
+            tickfont=dict(family=FONT_MONO, size=11, color=t["muted"]),
+        ),
+        legend=dict(
+            bgcolor="rgba(0,0,0,0)",
+            font=dict(size=11, color=t["muted"]),
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="right",
+            x=1,
+        ),
     )
 )
+DENSITY_SCALE = [[0.0, t["surface_alt"]], [0.45, "#E8A880"], [1.0, t["accent"]]]
+SPEED_SCALE = [[0.0, "#3A506B"], [0.5, "#D9A441"], [1.0, "#B42318"]]
 with charts:
     counts = db.counts()
     if counts:
@@ -773,17 +799,20 @@ with charts:
             .sum()
             .melt(id_vars="class")
         )
+        data["variable"] = data["variable"].map({"in_count": "In", "out_count": "Out"})
         fig = px.bar(
             data,
             x="variable",
             y="value",
             color="class",
-            color_discrete_map=c.classes,
+            barmode="group",
+            color_discrete_map=chart_palette,
             template=template,
             title="Recorded crossings · all sessions",
-            labels={"variable": "Direction", "value": "Crossings"},
+            labels={"variable": "Direction", "value": "Crossings", "class": "Class"},
         )
-        st.plotly_chart(fig, theme=None)
+        fig.update_traces(marker_line_width=0)
+        st.plotly_chart(fig, theme=None, width="stretch")
     else:
         st.info("No recorded crossings yet.")
 
@@ -888,11 +917,12 @@ with heat:
         st.plotly_chart(
             px.imshow(
                 ss.analysis.density,
-                color_continuous_scale="Teal",
+                color_continuous_scale=DENSITY_SCALE,
                 template=template,
                 title="Track observations by screen position",
             ),
             theme=None,
+            width="stretch",
         )
     else:
         st.info("Run a camera to collect positions.")
@@ -902,9 +932,10 @@ with heat:
                 ss.analysis.speeds(),
                 title="Mean road speed · km/h",
                 template=template,
-                color_continuous_scale="Viridis",
+                color_continuous_scale=SPEED_SCALE,
             ),
             theme=None,
+            width="stretch",
         )
     else:
         st.caption("Speed map needs calibration and measured motion.")
