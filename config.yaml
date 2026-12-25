@@ -1,0 +1,146 @@
+source: data/road.mp4
+sample_url: https://raw.githubusercontent.com/intel-iot-devkit/sample-videos/master/person-bicycle-car-detection.mp4
+sample_digest: 452b11b7e0efbd019f1d9570d0c790e90416ad4ad29eec6003872d08443140ef
+weights: models/yolov8n.pt
+weights_url: https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt
+weights_digest: f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36
+output: outputs/traffic.mp4
+confidence: 0.15
+size: 640
+fallback_fps: 25
+classes:
+  person: '#FB7185'
+  bicycle: '#E879F9'
+  car: '#22D3EE'
+  motorcycle: '#FBBF24'
+  bus: '#A78BFA'
+  truck: '#34D399'
+line: [[0.07, 0.58], [0.93, 0.58]]
+margin: 4
+activation: 0.25
+lost_frames: 30
+match_threshold: 0.8
+zone:
+  area: [[0.03,0.12],[0.97,0.12],[0.97,0.98],[0.03,0.98]]
+  capacity: 12
+  medium: 0.4
+  high: 0.8
+  slow_kmh: 12
+  queue_kmh: 4
+  calibration: null
+  window: 0.75
+  smoothing: 5
+  stale: 3
+  colour_crop: 0.55
+  dark: 50
+  bright: 190
+  neutral: 55
+  hues: {red: 10, orange: 22, yellow: 35, green: 85, blue: 140, red_wrap: 180}
+camera_id: main
+database: outputs/traffic.sqlite
+evidence: evidence
+retention_days: 14
+clip_seconds: 5
+cooldown: 10
+rules:
+  road: [[0.06,0.36],[0.94,0.36],[0.94,0.95],[0.06,0.95]]
+  crosswalk: [[0.1,0.3],[0.9,0.3],[0.9,0.43],[0.1,0.43]]
+  no_parking: [[0.05,0.1],[0.4,0.1],[0.4,0.4],[0.05,0.4]]
+  stop: [[0.1,0.47],[0.9,0.47]]
+  stop_band: 14
+  crossing: out
+  lane: [0,-1]
+  min_age: 1.2
+  frames: 12
+  displacement: 25
+  cosine: -0.65
+  limit_kmh: 40
+  stopped_kmh: 2
+  parking_s: 30
+  blocked_s: 4
+  jaywalk_s: 0.8
+  grace: 0.5
+  schedule: []
+  manual: UNKNOWN
+  roi: null
+  signal_window: 6
+  signal_ratio: 0.25
+  red: [[0,12],[165,179]]
+  green: [[35,90]]
+  saturation: 100
+  brightness: 90
+dashboard:
+  webcam: 0
+  preview_s: 3
+  poster: docs/preview.jpg
+  update_every: 3
+  thumbnails: 90
+  drawing: drawing
+  density_bins: 32
+demo:
+  duration: 20
+  video: outputs/demo.mp4
+  gif: docs/demo.gif
+  width: 480
+  gif_fps: 5
+  start: 2
+  length: 4
+plates:
+  enabled: false
+  model: models/plates.pt
+  watchlist: data/watchlist.txt
+  minimum: 0.75
+  detection: 0.4
+  scale: 2
+  retry: 4
+  pattern: '^[A-Z]{2}\s?\d{1,2}\s?[A-Z]{0,3}\s?\d{4}$'
+riders:
+  enabled: false
+  model: models/helmets.pt
+  confidence: 0.55
+  containment: 0.45
+  upper_extension: 1.5
+  minimum_people: 3
+  persistence: 0.6
+image:
+  mode: off_mode
+  stabilize: false
+  privacy: objects
+  sigma: 16
+  blur_reduction: 4
+  gamma: 0.6
+  contrast: 2
+  rain_kernel: 3
+  max_shift: 25
+  iterations: 25
+  epsilon: 0.001
+alerts:
+  telegram: false
+  email: false
+  report_hour_utc: 18
+  retry_seconds: 60
+  timeout: 10
+  smtp_port: 465
+analytics:
+  interval_s: 5
+  periods: 3
+  green_min_s: 15
+  green_max_s: 45
+login_required: false
+map_refresh_s: 5
+map_zoom: 14
+cameras: {}
+evaluation:
+  directory: outputs/validation
+  seconds: 20
+  counts: {person: [0,1], car: [0,1]}
+  speed_reference: null
+  annotations:
+    30: [person,537,286,583,390]
+    42: [person,560,224,611,319]
+    54: [person,608,179,662,270]
+    66: [person,664,146,715,232]
+    181: [car,89,267,283,432]
+    190: [car,122,191,272,413]
+    199: [car,101,138,251,324]
+    208: [car,35,113,213,266]
