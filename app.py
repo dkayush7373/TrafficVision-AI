@@ -985,10 +985,11 @@ with reports:
         )
     else:
         cards.append(("Peak hour (UTC)", "—", "No crossing records yet"))
-    total_spots = sum(spots.values()) if spots else 0
+    spot_map = dict(spots)
+    total_spots = sum(spot_map.values())
     spot_sub = (
-        ", ".join(f"{k}: {v}" for k, v in spots.items())
-        if spots
+        ", ".join(f"{k}: {v}" for k, v in spot_map.items())
+        if spot_map
         else "No pending or approved flags"
     )
     cards.append(("Active hotspots", str(total_spots), spot_sub))
