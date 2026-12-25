@@ -610,10 +610,30 @@ main, side = st.columns([3, 1])
 video = main.empty()
 caption = main.empty()
 with side:
-    st.subheader("Crossings")
+    st.markdown('<div class="tv-panel-title">Crossings</div>', unsafe_allow_html=True)
     tally = st.empty()
     detail = st.empty()
     status = st.empty()
+
+
+def ledger_html(counts_map=None):
+    rows_html = "".join(
+        f'<div class="tv-ledger-row">'
+        f'<span class="tv-ledger-label">'
+        f'<span class="tv-dot" style="background:{class_color(label)}"></span>'
+        f"{label.title()}</span>"
+        f'<span class="tv-num">{counts_map[label, "in"] if counts_map is not None else "—"}</span>'
+        f'<span class="tv-num">{counts_map[label, "out"] if counts_map is not None else "—"}</span>'
+        f"</div>"
+        for label in c.classes
+    )
+    return (
+        '<div class="tv-ledger">'
+        '<div class="tv-ledger-head"><span>Class</span>'
+        '<span style="text-align:right">In</span>'
+        '<span style="text-align:right">Out</span></div>'
+        f"{rows_html}</div>"
+    )
 
 
 def show(f):
@@ -626,20 +646,23 @@ def show(f):
     ):
         slot.metric(title, value)
     video.image(f["frame"], channels="BGR", width="stretch")
-    caption.caption(
-        f"{f['time']:.1f} s　 /　 {f['fps']:.1f} FPS　 /　 Signal {f['signal']}"
-    )
-    counts = f["counts"]
-    tally.markdown(
-        "\n\n".join(
-            f'<span style="color:{color}">●</span>　{label.title()}　 **{counts[label, "in"]}** in　 **{counts[label, "out"]}** out'
-            for label, color in c.classes.items()
-        ),
+    caption.markdown(
+        f'<div class="tv-telemetry">'
+        f'<span>Time <strong>{f["time"]:.1f} s</strong> &nbsp;·&nbsp; '
+        f'Throughput <strong>{f["fps"]:.1f} FPS</strong></span>'
+        f"{signal_badge(f['signal'], t)}"
+        f"</div>",
         unsafe_allow_html=True,
     )
+    tally.markdown(ledger_html(f["counts"]), unsafe_allow_html=True)
     dwell = max(a["dwell"].values(), default=0)
-    detail.caption(
-        f"Queue  {a['queue'] if a['queue'] is not None else '—'}  ·  Longest dwell  {dwell:.1f} s"
+    queue_txt = a["queue"] if a["queue"] is not None else "—"
+    detail.markdown(
+        f'<div class="tv-telemetry" style="margin-top:0;margin-bottom:10px">'
+        f"<span>Queue <strong>{queue_txt}</strong></span>"
+        f"<span>Max dwell <strong>{dwell:.1f} s</strong></span>"
+        f"</div>",
+        unsafe_allow_html=True,
     )
 
 
@@ -693,21 +716,27 @@ else:
         ss.still = still()
     if source_type == "Sample" and c.dashboard.poster.is_file():
         video.image(str(c.dashboard.poster), width="stretch")
-        caption.caption("Sample preview  ·  Start monitoring to process the video")
+        caption.markdown(
+            f'<div class="tv-telemetry">'
+            f"<span>Sample preview &nbsp;·&nbsp; Click <strong>Start monitoring</strong> to run detection</span>"
+            f"{signal_badge('UNKNOWN', t)}"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
     elif ss.get("still") is not None:
         video.image(ss.still, channels="BGR", width="stretch")
     else:
         video.info(
             "Start monitoring to load a frame. The sample downloads on first use."
         )
-    tally.markdown(
-        "\n\n".join(
-            f'<span style="color:{color}">●</span>　{label.title()}　 — in　 — out'
-            for label, color in c.classes.items()
-        ),
+    tally.markdown(ledger_html(), unsafe_allow_html=True)
+    detail.markdown(
+        '<div class="tv-telemetry" style="margin-top:0;margin-bottom:10px">'
+        "<span>Queue <strong>—</strong></span>"
+        "<span>Max dwell <strong>—</strong></span>"
+        "</div>",
         unsafe_allow_html=True,
     )
-    detail.caption("Counting starts with the camera.")
 
 db = Database(c)
 rows = db.events()
